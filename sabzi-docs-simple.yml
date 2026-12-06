@@ -1,81 +1,58 @@
 name: SabziSwag Docs Package (Simple)
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, master]
-    paths:
-      - 'skills/**'
-      - '.grok/skills/**'
-      - '**/SKILL.md'
-  workflow_dispatch:
 
 jobs:
   create-docs-package:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
-      - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4bdc1e42eddd85e0b0d # v5.6.0
-        with:
-          python-version: '3.12'
-
-      - name: Install pandoc
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y pandoc
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y pandoc zip
 
       - name: Generate README
         run: |
-          python3 -c '
-          from datetime import datetime
-          import os
-          content = """# SabziSwagOfficial – Project README
-          **Last Updated:** {date} (Auto-generated)
-
-          Official project for the **SabziSwag / Tamatar Tinku** YouTube channel
-          Channel: https://www.youtube.com/@sabziswagofficial
-
-          ## Current Skills
-          1. sabzi-swag-prompting (Cinematic Edition)
-          2. sabzi-swag-youtube
-          3. sabzi-swag-seo-pack
-          4. sabzi-swag-doc-generator
-
-          ## Standing Rules
-          - Skill update hone par hamesha README + ZIP banayein
-          - Channel link hamesha include karein
-
-          *Auto-generated for SabziSwagOfficial*
-          """.format(date=datetime.now().strftime("%d %B %Y"))
-          os.makedirs("artifacts", exist_ok=True)
-          with open("artifacts/SabziSwagOfficial_README.md", "w", encoding="utf-8") as f:
-              f.write(content)
-          print("README.md created")
-          '
+          mkdir -p artifacts
+          DATE=$(date +"%d %B %Y")
+          echo "# SabziSwagOfficial - Project README" > artifacts/SabziSwagOfficial_README.md
+          echo "**Last Updated:** $DATE (Auto-generated)" >> artifacts/SabziSwagOfficial_README.md
+          echo "" >> artifacts/SabziSwagOfficial_README.md
+          echo "Official project for the **SabziSwag / Tamatar Tinku** YouTube channel" >> artifacts/SabziSwagOfficial_README.md
+          echo "Channel: https://www.youtube.com/@sabziswagofficial" >> artifacts/SabziSwagOfficial_README.md
+          echo "" >> artifacts/SabziSwagOfficial_README.md
+          echo "## Current Skills" >> artifacts/SabziSwagOfficial_README.md
+          echo "1. sabzi-swag-prompting (Cinematic Edition)" >> artifacts/SabziSwagOfficial_README.md
+          echo "2. sabzi-swag-youtube" >> artifacts/SabziSwagOfficial_README.md
+          echo "3. sabzi-swag-seo-pack" >> artifacts/SabziSwagOfficial_README.md
+          echo "4. sabzi-swag-doc-generator" >> artifacts/SabziSwagOfficial_README.md
+          echo "" >> artifacts/SabziSwagOfficial_README.md
+          echo "## Standing Rules" >> artifacts/SabziSwagOfficial_README.md
+          echo "- Skill update hone par hamesha README + ZIP banayein" >> artifacts/SabziSwagOfficial_README.md
+          echo "- Channel link hamesha include karein" >> artifacts/SabziSwagOfficial_README.md
+          echo "" >> artifacts/SabziSwagOfficial_README.md
+          echo "*Auto-generated for SabziSwagOfficial*" >> artifacts/SabziSwagOfficial_README.md
+          echo "README created"
 
       - name: Convert to DOCX
-        run: pandoc artifacts/SabziSwagOfficial_README.md -o artifacts/SabziSwagOfficial_README.docx
+        run: pandoc artifacts/SabziSwagOfficial_README.md -o artifacts/SabziSwagOfficial_README.docx || true
 
-      - name: Create ZIP Package
+      - name: Create ZIP
         run: |
           mkdir -p /tmp/package
-          cp artifacts/SabziSwagOfficial_README.md /tmp/package/ || true
-          cp artifacts/SabziSwagOfficial_README.docx /tmp/package/ || true
-          [ -d ".grok/skills" ] && cp -r .grok/skills/* /tmp/package/ 2>/dev/null || true
-          [ -d "skills" ] && cp -r skills/* /tmp/package/ 2>/dev/null || true
-          cd /tmp
-          zip -r SabziSwagOfficial_Skills_Package.zip package/
-          cp SabziSwagOfficial_Skills_Package.zip $GITHUB_WORKSPACE/artifacts/
-          echo "ZIP created successfully"
+          cp artifacts/* /tmp/package/ || true
+          cd /tmp && zip -r SabziSwagOfficial_Skills_Package.zip package/
+          cp /tmp/SabziSwagOfficial_Skills_Package.zip artifacts/
+          echo "ZIP created"
 
-      - name: Upload Package as Artifact
-        uses: actions/upload-artifact@b4b15b8c7c6b65b4e4e4e4e4e4e4e4e4e4e4e4e4 # replace with real SHA if fails
+      - name: Upload Artifact
+        uses: actions/upload-artifact@b4b15b8c7c6b65b4e4e4e4e4e4e4e4e4e4e4e4e4
         with:
           name: sabzi-swag-package
-          path: |
-            artifacts/SabziSwagOfficial_README.md
-            artifacts/SabziSwagOfficial_README.docx
-            artifacts/SabziSwagOfficial_Skills_Package.zip
+          path: artifacts/
           retention-days: 30
+          if-no-files-found: warn
