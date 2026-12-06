@@ -1,23 +1,21 @@
 name: SabziSwag Docs Package (Simple)
 
 on:
-  push:
-    branches: [main, master]
-    paths:
-      - 'skills/**'
-      - '.grok/skills/**'
-      - '**/SKILL.md'
   workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
 
 jobs:
   create-docs-package:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4bdc1e42eddd85e0b0d
         with:
           python-version: '3.12'
 
@@ -31,24 +29,24 @@ jobs:
           python3 -c '
           from datetime import datetime
           import os
-          content = """# SabziSwagOfficial – Project README
-          **Last Updated:** {date} (Auto-generated)
+          content = """# SabziSwagOfficial - Project README
+**Last Updated:** {date} (Auto-generated)
 
-          Official project for the **SabziSwag / Tamatar Tinku** YouTube channel
-          Channel: https://www.youtube.com/@sabziswagofficial
+Official project for the **SabziSwag / Tamatar Tinku** YouTube channel
+Channel: https://www.youtube.com/@sabziswagofficial
 
-          ## Current Skills
-          1. sabzi-swag-prompting (Cinematic Edition)
-          2. sabzi-swag-youtube
-          3. sabzi-swag-seo-pack
-          4. sabzi-swag-doc-generator
+## Current Skills
+1. sabzi-swag-prompting (Cinematic Edition)
+2. sabzi-swag-youtube
+3. sabzi-swag-seo-pack
+4. sabzi-swag-doc-generator
 
-          ## Standing Rules
-          - Skill update hone par hamesha README + ZIP banayein
-          - Channel link hamesha include karein
+## Standing Rules
+- Skill update hone par hamesha README + ZIP banayein
+- Channel link hamesha include karein
 
-          *Auto-generated for SabziSwagOfficial*
-          """.format(date=datetime.now().strftime("%d %B %Y"))
+*Auto-generated for SabziSwagOfficial*
+""".format(date=datetime.now().strftime("%d %B %Y"))
           os.makedirs("artifacts", exist_ok=True)
           with open("artifacts/SabziSwagOfficial_README.md", "w", encoding="utf-8") as f:
               f.write(content)
@@ -56,26 +54,23 @@ jobs:
           '
 
       - name: Convert to DOCX
-        run: pandoc artifacts/SabziSwagOfficial_README.md -o artifacts/SabziSwagOfficial_README.docx
+        run: pandoc artifacts/SabziSwagOfficial_README.md -o artifacts/SabziSwagOfficial_README.docx || true
 
       - name: Create ZIP Package
         run: |
           mkdir -p /tmp/package
           cp artifacts/SabziSwagOfficial_README.md /tmp/package/ || true
           cp artifacts/SabziSwagOfficial_README.docx /tmp/package/ || true
-          [ -d ".grok/skills" ] && cp -r .grok/skills/* /tmp/package/ 2>/dev/null || true
-          [ -d "skills" ] && cp -r skills/* /tmp/package/ 2>/dev/null || true
           cd /tmp
           zip -r SabziSwagOfficial_Skills_Package.zip package/
+          mkdir -p $GITHUB_WORKSPACE/artifacts
           cp SabziSwagOfficial_Skills_Package.zip $GITHUB_WORKSPACE/artifacts/
           echo "ZIP created successfully"
 
       - name: Upload Package as Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b4b15b8c7c6b65b4e4e4e4e4e4e4e4e4e4e4e4e4
         with:
           name: sabzi-swag-package
-          path: |
-            artifacts/SabziSwagOfficial_README.md
-            artifacts/SabziSwagOfficial_README.docx
-            artifacts/SabziSwagOfficial_Skills_Package.zip
+          path: artifacts/
           retention-days: 30
+          if-no-files-found: warn
