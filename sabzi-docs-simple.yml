@@ -1,0 +1,85 @@
+name: SabziSwag Docs Package (Simple)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'skills/**'
+      - '.grok/skills/**'
+      - '**/SKILL.md'
+  workflow_dispatch:  # Manual trigger also available
+
+jobs:
+  create-docs-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pandoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc
+
+      - name: Generate README
+        run: |
+          python3 << 'PYTHON'
+          from datetime import datetime
+          import os
+
+          content = f"""# SabziSwagOfficial – Project README
+**Last Updated:** {datetime.now().strftime('%d %B %Y')} (Auto-generated)
+
+Official project for the **SabziSwag / Tamatar Tinku** YouTube channel  
+Channel: https://www.youtube.com/@sabziswagofficial
+
+## Current Skills
+1. sabzi-swag-prompting (Cinematic Edition)
+2. sabzi-swag-youtube
+3. sabzi-swag-seo-pack
+4. sabzi-swag-doc-generator
+
+## Standing Rules
+- Skill update होने पर हमेशा README + ZIP बनाएं
+- Channel link हमेशा शामिल रखें
+
+*Auto-generated for SabziSwagOfficial*
+"""
+          os.makedirs("artifacts", exist_ok=True)
+          with open("artifacts/SabziSwagOfficial_README.md", "w", encoding="utf-8") as f:
+              f.write(content)
+          print("README.md created")
+          PYTHON
+
+      - name: Convert to DOCX
+        run: pandoc artifacts/SabziSwagOfficial_README.md -o artifacts/SabziSwagOfficial_README.docx
+
+      - name: Create ZIP Package
+        run: |
+          mkdir -p /tmp/package
+          cp artifacts/SabziSwagOfficial_README.md /tmp/package/ || true
+          cp artifacts/SabziSwagOfficial_README.docx /tmp/package/ || true
+          
+          # Copy skills if available
+          [ -d ".grok/skills" ] && cp -r .grok/skills/* /tmp/package/ 2>/dev/null || true
+          [ -d "skills" ] && cp -r skills/* /tmp/package/ 2>/dev/null || true
+          
+          cd /tmp
+          zip -r SabziSwagOfficial_Skills_Package.zip package/
+          cp SabziSwagOfficial_Skills_Package.zip $GITHUB_WORKSPACE/artifacts/
+          echo "ZIP created successfully"
+
+      - name: Upload Package as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sabzi-swag-package
+          path: |
+            artifacts/SabziSwagOfficial_README.md
+            artifacts/SabziSwagOfficial_README.docx
+            artifacts/SabziSwagOfficial_Skills_Package.zip
+          retention-days: 30
